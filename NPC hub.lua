@@ -2023,26 +2023,21 @@ end))
 ---------------------------------------------------------------------
 local function showCommandsPanel()
 	if screenGui:FindFirstChild("CommandsPanel") then
-		local old = screenGui.CommandsPanel
-		-- limpa loop de animação se existir
-		if old:GetAttribute("AnimConn") then
-			-- stored externally below
-		end
-		old:Destroy()
+		screenGui.CommandsPanel:Destroy()
 		return
 	end
 
 	local PW, PH = 300, 380
+	local RADIUS = 14
 	local panel = Instance.new("Frame")
 	panel.Name = "CommandsPanel"
 	panel.Size = UDim2.new(0, PW, 0, PH)
 	panel.Position = UDim2.new(0.5, -PW / 2, 0.5, -PH / 2)
 	panel.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
 	panel.BorderSizePixel = 0
-	panel.ClipsDescendants = true
 	panel.ZIndex = 150
 	panel.Parent = screenGui
-	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
+	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, RADIUS)
 
 	local stroke = Instance.new("UIStroke", panel)
 	stroke.Color = Color3.fromRGB(210, 45, 55)
@@ -2050,33 +2045,96 @@ local function showCommandsPanel()
 	stroke.Transparency = 0.2
 
 	----------------------------------------------------------------
-	-- FUNDO ANIMADO (papel de parede sutil)
+	-- PAPEL DE PAREDE (chuva de 0 e 1 em vermelho, igual o estilo do hub)
+	-- CanvasGroup + UICorner: tudo fica cortado na curva da borda
 	----------------------------------------------------------------
-	local wallpaper = Instance.new("Frame", panel)
+	local wallpaper = Instance.new("CanvasGroup")
 	wallpaper.Name = "Wallpaper"
 	wallpaper.Size = UDim2.new(1, 0, 1, 0)
 	wallpaper.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
 	wallpaper.BorderSizePixel = 0
 	wallpaper.ZIndex = 150
+	wallpaper.Parent = panel
+	Instance.new("UICorner", wallpaper).CornerRadius = UDim.new(0, RADIUS)
 
-	-- gradiente base
 	local baseGrad = Instance.new("UIGradient", wallpaper)
 	baseGrad.Rotation = 125
 	baseGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 10, 18)),
-		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(10, 10, 14)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 8, 14)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 8, 14)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(9, 8, 13)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 8, 14)),
+	})
+
+	local COLS = 11
+	local LINES = 22
+	local LINE_H = 13
+	local colH = LINES * LINE_H
+	local function randDigits()
+		local t = {}
+		for i = 1, LINES do
+			t[i] = randBit()
+		end
+		return table.concat(t, "\n")
+	end
+
+	local cols = {}
+	local colStep = (PW - 34) / (COLS - 1)
+	for i = 1, COLS do
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.new(0, 14, 0, colH)
+		l.Font = Enum.Font.Code
+		l.TextSize = 12
+		l.TextYAlignment = Enum.TextYAlignment.Top
+		l.Text = randDigits()
+		l.TextColor3 = (i % 3 == 0) and Color3.fromRGB(235, 70, 80) or Color3.fromRGB(150, 25, 40)
+		l.TextTransparency = (i % 3 == 0) and 0.72 or 0.78
+		l.ZIndex = 151
+		l.Parent = wallpaper
+
+		local fade = Instance.new("UIGradient", l)
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0),
+			NumberSequenceKeypoint.new(0.7, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+
+		cols[i] = {
+			label = l,
+			x = 10 + (i - 1) * colStep,
+			h = colH,
+			speed = math.random(16, 40),
+			off = math.random() * (PH + colH),
+			nextFlick = os.clock() + math.random() * 0.6,
+		}
+	end
+
+	-- brilho vermelho no rodapé
+	local glow = Instance.new("Frame", wallpaper)
+	glow.Size = UDim2.new(1, 0, 0, 130)
+	glow.Position = UDim2.new(0, 0, 1, -130)
+	glow.BackgroundColor3 = Color3.fromRGB(210, 35, 55)
+	glow.BackgroundTransparency = 0
+	glow.BorderSizePixel = 0
+	glow.ZIndex = 152
+	local glowGrad = Instance.new("UIGradient", glow)
+	glowGrad.Rotation = 90
+	glowGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(1, 0.86),
 	})
 
 	-- brilho que desliza
 	local shine = Instance.new("Frame", wallpaper)
-	shine.Size = UDim2.new(0.55, 0, 1.4, 0)
-	shine.Position = UDim2.new(-0.4, 0, -0.2, 0)
+	shine.Size = UDim2.new(0.5, 0, 1.4, 0)
+	shine.Position = UDim2.new(-0.5, 0, -0.2, 0)
 	shine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	shine.BackgroundTransparency = 0.94
+	shine.BackgroundTransparency = 0.9
 	shine.BorderSizePixel = 0
 	shine.Rotation = 18
-	shine.ZIndex = 150
+	shine.ZIndex = 153
 	local shineGrad = Instance.new("UIGradient", shine)
 	shineGrad.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
@@ -2085,51 +2143,6 @@ local function showCommandsPanel()
 		NumberSequenceKeypoint.new(1, 1),
 	})
 
-	-- orbs / partículas suaves
-	local orbs = {}
-	local orbData = {
-		{x = 0.12, y = 0.22, s = 70, c = Color3.fromRGB(180, 30, 50), t = 0.88},
-		{x = 0.78, y = 0.55, s = 90, c = Color3.fromRGB(90, 20, 120), t = 0.90},
-		{x = 0.40, y = 0.82, s = 60, c = Color3.fromRGB(160, 40, 70), t = 0.91},
-		{x = 0.85, y = 0.18, s = 50, c = Color3.fromRGB(50, 40, 110), t = 0.89},
-	}
-	for i, d in ipairs(orbData) do
-		local o = Instance.new("Frame", wallpaper)
-		o.AnchorPoint = Vector2.new(0.5, 0.5)
-		o.Position = UDim2.new(d.x, 0, d.y, 0)
-		o.Size = UDim2.new(0, d.s, 0, d.s)
-		o.BackgroundColor3 = d.c
-		o.BackgroundTransparency = d.t
-		o.BorderSizePixel = 0
-		o.ZIndex = 150
-		Instance.new("UICorner", o).CornerRadius = UDim.new(1, 0)
-		orbs[i] = {frame = o, base = d, phase = i * 1.7}
-	end
-
-	-- grid sutil
-	local grid = Instance.new("Frame", wallpaper)
-	grid.Size = UDim2.new(1, 0, 1, 0)
-	grid.BackgroundTransparency = 1
-	grid.ZIndex = 150
-	for gx = 0, 6 do
-		local v = Instance.new("Frame", grid)
-		v.Size = UDim2.new(0, 1, 1, 0)
-		v.Position = UDim2.new(gx / 6, 0, 0, 0)
-		v.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		v.BackgroundTransparency = 0.96
-		v.BorderSizePixel = 0
-		v.ZIndex = 150
-	end
-	for gy = 0, 8 do
-		local h = Instance.new("Frame", grid)
-		h.Size = UDim2.new(1, 0, 0, 1)
-		h.Position = UDim2.new(0, 0, gy / 8, 0)
-		h.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		h.BackgroundTransparency = 0.97
-		h.BorderSizePixel = 0
-		h.ZIndex = 150
-	end
-
 	local animT0 = os.clock()
 	local animConn
 	animConn = RunService.RenderStepped:Connect(function()
@@ -2137,18 +2150,17 @@ local function showCommandsPanel()
 			animConn:Disconnect()
 			return
 		end
-		local t = os.clock() - animT0
-		-- shine desliza
-		local sx = -0.5 + ((t * 0.08) % 1.6)
-		shine.Position = UDim2.new(sx, 0, -0.2, 0)
-		-- orbs flutuam
-		for _, od in ipairs(orbs) do
-			local ox = od.base.x + math.sin(t * 0.35 + od.phase) * 0.04
-			local oy = od.base.y + math.cos(t * 0.28 + od.phase * 0.7) * 0.035
-			od.frame.Position = UDim2.new(ox, 0, oy, 0)
-			od.frame.BackgroundTransparency = od.base.t + math.sin(t * 0.9 + od.phase) * 0.03
+		local now = os.clock()
+		local t = now - animT0
+		for _, cd in ipairs(cols) do
+			local y = ((t * cd.speed + cd.off) % (PH + cd.h)) - cd.h
+			cd.label.Position = UDim2.new(0, cd.x, 0, y)
+			if now >= cd.nextFlick then
+				cd.nextFlick = now + 0.25 + math.random() * 0.6
+				cd.label.Text = randDigits()
+			end
 		end
-		-- gradiente respira
+		shine.Position = UDim2.new(-0.5 + ((t * 0.08) % 1.6), 0, -0.2, 0)
 		baseGrad.Rotation = 125 + math.sin(t * 0.15) * 12
 	end)
 	panel.Destroying:Connect(function()
@@ -2164,7 +2176,7 @@ local function showCommandsPanel()
 	header.BackgroundTransparency = 0.15
 	header.BorderSizePixel = 0
 	header.ZIndex = 155
-	Instance.new("UICorner", header).CornerRadius = UDim.new(0, 14)
+	Instance.new("UICorner", header).CornerRadius = UDim.new(0, RADIUS)
 
 	local headerBottom = Instance.new("Frame", header)
 	headerBottom.Size = UDim2.new(1, 0, 0, 16)
@@ -2174,17 +2186,18 @@ local function showCommandsPanel()
 	headerBottom.BorderSizePixel = 0
 	headerBottom.ZIndex = 155
 
+	-- barrinha afastada da borda (não encosta mais na linha vermelha)
 	local accent = Instance.new("Frame", header)
-	accent.Size = UDim2.new(0, 3, 1, -10)
-	accent.Position = UDim2.new(0, 0, 0, 5)
+	accent.Size = UDim2.new(0, 3, 1, -20)
+	accent.Position = UDim2.new(0, 9, 0, 10)
 	accent.BackgroundColor3 = Color3.fromRGB(230, 55, 65)
 	accent.BorderSizePixel = 0
 	accent.ZIndex = 156
 	Instance.new("UICorner", accent).CornerRadius = UDim.new(0, 2)
 
 	local titleLbl = Instance.new("TextLabel", header)
-	titleLbl.Size = UDim2.new(1, -48, 0, 20)
-	titleLbl.Position = UDim2.new(0, 14, 0, 5)
+	titleLbl.Size = UDim2.new(1, -60, 0, 20)
+	titleLbl.Position = UDim2.new(0, 20, 0, 5)
 	titleLbl.BackgroundTransparency = 1
 	titleLbl.Text = "⚡  COMANDOS"
 	titleLbl.TextColor3 = Color3.fromRGB(250, 248, 255)
@@ -2194,8 +2207,8 @@ local function showCommandsPanel()
 	titleLbl.ZIndex = 156
 
 	local subLbl = Instance.new("TextLabel", header)
-	subLbl.Size = UDim2.new(1, -48, 0, 14)
-	subLbl.Position = UDim2.new(0, 14, 0, 26)
+	subLbl.Size = UDim2.new(1, -60, 0, 14)
+	subLbl.Position = UDim2.new(0, 20, 0, 26)
 	subLbl.BackgroundTransparency = 1
 	subLbl.Text = "ITZNPC Hub  ·  ;prefix"
 	subLbl.TextColor3 = Color3.fromRGB(150, 145, 165)
@@ -2204,11 +2217,12 @@ local function showCommandsPanel()
 	subLbl.TextXAlignment = Enum.TextXAlignment.Left
 	subLbl.ZIndex = 156
 
+	-- "X" normal (o ✕ não existe na fonte e aparecia como retângulo vazio)
 	local closeBtn = Instance.new("TextButton", header)
 	closeBtn.Size = UDim2.new(0, 26, 0, 26)
 	closeBtn.Position = UDim2.new(1, -32, 0.5, -13)
 	closeBtn.BackgroundColor3 = Color3.fromRGB(45, 18, 24)
-	closeBtn.Text = "✕"
+	closeBtn.Text = "X"
 	closeBtn.TextColor3 = Color3.fromRGB(255, 120, 130)
 	closeBtn.Font = Enum.Font.GothamBold
 	closeBtn.TextSize = 13
@@ -2228,7 +2242,7 @@ local function showCommandsPanel()
 	divider.ZIndex = 156
 
 	----------------------------------------------------------------
-	-- LISTA
+	-- LISTA (agora separada por seções)
 	----------------------------------------------------------------
 	local scroll = Instance.new("ScrollingFrame", panel)
 	scroll.Size = UDim2.new(1, -10, 1, -56)
@@ -2251,81 +2265,123 @@ local function showCommandsPanel()
 	listPad.PaddingLeft = UDim.new(0, 2)
 	listPad.PaddingRight = UDim.new(0, 4)
 
-	local cmds = {
-		{cmd = ";title",                      desc = "Título de identificação ON/OFF"},
-		{cmd = ";fly [vel]",                  desc = "Fly · ajusta velocidade"},
-		{cmd = ";unfly",                      desc = "Desliga o fly"},
-		{cmd = ";speed [n]",                  desc = "WalkSpeed"},
-		{cmd = ";jp [n]",                     desc = "JumpPower"},
-		{cmd = ";persist / ;unpersist",       desc = "Mantém speed/pulo no respawn"},
-		{cmd = ";noclip / ;clip",             desc = "Atravessar paredes"},
-		{cmd = ";antisit / ;normalsit",       desc = "Bloqueia sentar"},
-		{cmd = ";infjump / ;uninfjump",       desc = "Pulo infinito"},
-		{cmd = ";fov [n]",                    desc = "FOV (vazio = reset)"},
-		{cmd = ";gravity [n]",                desc = "Gravidade (vazio = reset)"},
-		{cmd = ";fullbright / ;unfullbright", desc = "Mapa sempre claro"},
-		{cmd = ";antiafk / ;unantiafk",       desc = "Anti-AFK"},
-		{cmd = ";freecam [vel] / ;unfreecam",  desc = "Câmera livre WASD+QE"},
-		{cmd = ";rejoin",                     desc = "Reentra no server"},
-		{cmd = ";reset",                      desc = "Reseta o personagem"},
-		{cmd = ";to [player]",                desc = "TP até um player"},
-		{cmd = ";tptool",                     desc = "Ferramenta de TP"},
-		{cmd = ";view [player]",              desc = "Ver câmera de alguém"},
-		{cmd = ";unview",                     desc = "Volta a câmera"},
-		{cmd = ";esp",                        desc = "ESP nome + distância"},
-		{cmd = ";sit",                        desc = "Sentar / levantar"},
-		{cmd = ";spin [vel]",                 desc = "Giro livre"},
-		{cmd = ";unspin",                     desc = "Para o giro"},
-		{cmd = ";credits / ;info",            desc = "Créditos PT / EN"},
-		{cmd = ";emotes",                     desc = "Vexro Emotes (parceria)"},
-		{cmd = ";killgui",                    desc = "Fecha e desliga tudo"},
-		{cmd = ";exit",                       desc = "Sai do jogo"},
-		{cmd = ";cmds / ;help",               desc = "Abre / fecha este painel"},
+	local groups = {
+		{name = "HUB", items = {
+			{cmd = ";title",                      desc = "Título de identificação ON/OFF"},
+			{cmd = ";emotes",                     desc = "Vexro Emotes (parceria)"},
+			{cmd = ";credits / ;info",            desc = "Créditos PT / EN"},
+			{cmd = ";cmds / ;help",               desc = "Abre / fecha este painel"},
+		}},
+		{name = "MOVIMENTO", items = {
+			{cmd = ";fly [vel]",                  desc = "Fly · ajusta velocidade"},
+			{cmd = ";unfly",                      desc = "Desliga o fly"},
+			{cmd = ";speed [n]",                  desc = "WalkSpeed"},
+			{cmd = ";jp [n]",                     desc = "JumpPower"},
+			{cmd = ";persist / ;unpersist",       desc = "Mantém speed/pulo no respawn"},
+			{cmd = ";noclip / ;clip",             desc = "Atravessar paredes"},
+			{cmd = ";antisit / ;normalsit",       desc = "Bloqueia sentar"},
+			{cmd = ";infjump / ;uninfjump",       desc = "Pulo infinito"},
+			{cmd = ";gravity [n]",                desc = "Gravidade (vazio = reset)"},
+			{cmd = ";sit",                        desc = "Sentar / levantar"},
+			{cmd = ";spin [vel]",                 desc = "Giro livre"},
+			{cmd = ";unspin",                     desc = "Para o giro"},
+		}},
+		{name = "VISUAL", items = {
+			{cmd = ";fov [n]",                    desc = "FOV (vazio = reset)"},
+			{cmd = ";fullbright / ;unfullbright", desc = "Mapa sempre claro"},
+			{cmd = ";freecam [vel] / ;unfreecam",  desc = "Câmera livre WASD+QE"},
+			{cmd = ";esp",                        desc = "ESP nome + distância"},
+		}},
+		{name = "PLAYERS", items = {
+			{cmd = ";to [player]",                desc = "TP até um player"},
+			{cmd = ";tptool",                     desc = "Ferramenta de TP"},
+			{cmd = ";view [player]",              desc = "Ver câmera de alguém"},
+			{cmd = ";unview",                     desc = "Volta a câmera"},
+		}},
+		{name = "SISTEMA", items = {
+			{cmd = ";antiafk / ;unantiafk",       desc = "Anti-AFK"},
+			{cmd = ";rejoin",                     desc = "Reentra no server"},
+			{cmd = ";reset",                      desc = "Reseta o personagem"},
+			{cmd = ";killgui",                    desc = "Fecha e desliga tudo"},
+			{cmd = ";exit",                       desc = "Sai do jogo"},
+		}},
 	}
 
-	for i, c in ipairs(cmds) do
-		local fr = Instance.new("Frame")
-		fr.Size = UDim2.new(1, 0, 0, 36)
-		fr.BackgroundColor3 = Color3.fromRGB(16, 14, 24)
-		fr.BackgroundTransparency = 0.18
-		fr.BorderSizePixel = 0
-		fr.ZIndex = 156
-		fr.LayoutOrder = i
-		fr.Parent = scroll
-		Instance.new("UICorner", fr).CornerRadius = UDim.new(0, 8)
+	local order = 0
+	for _, g in ipairs(groups) do
+		order = order + 1
+		local sec = Instance.new("Frame")
+		sec.Size = UDim2.new(1, 0, 0, 22)
+		sec.BackgroundTransparency = 1
+		sec.BorderSizePixel = 0
+		sec.ZIndex = 156
+		sec.LayoutOrder = order
+		sec.Parent = scroll
 
-		local side = Instance.new("Frame", fr)
-		side.Size = UDim2.new(0, 2, 1, -8)
-		side.Position = UDim2.new(0, 5, 0, 4)
-		side.BackgroundColor3 = Color3.fromRGB(210, 55, 70)
-		side.BackgroundTransparency = 0.25
-		side.BorderSizePixel = 0
-		side.ZIndex = 157
-		Instance.new("UICorner", side).CornerRadius = UDim.new(0, 2)
+		local sl = Instance.new("TextLabel", sec)
+		sl.Size = UDim2.new(1, -8, 0, 18)
+		sl.Position = UDim2.new(0, 8, 0, 0)
+		sl.BackgroundTransparency = 1
+		sl.Text = g.name
+		sl.TextColor3 = Color3.fromRGB(255, 95, 105)
+		sl.Font = Enum.Font.GothamBold
+		sl.TextSize = 11
+		sl.TextXAlignment = Enum.TextXAlignment.Left
+		sl.ZIndex = 157
 
-		local cl = Instance.new("TextLabel", fr)
-		cl.Size = UDim2.new(1, -18, 0, 16)
-		cl.Position = UDim2.new(0, 12, 0, 2)
-		cl.BackgroundTransparency = 1
-		cl.Text = c.cmd
-		cl.TextColor3 = Color3.fromRGB(255, 140, 150)
-		cl.Font = Enum.Font.GothamBold
-		cl.TextSize = 12
-		cl.TextXAlignment = Enum.TextXAlignment.Left
-		cl.TextTruncate = Enum.TextTruncate.AtEnd
-		cl.ZIndex = 157
+		local sline = Instance.new("Frame", sec)
+		sline.Size = UDim2.new(1, -16, 0, 1)
+		sline.Position = UDim2.new(0, 8, 1, -3)
+		sline.BackgroundColor3 = Color3.fromRGB(210, 55, 70)
+		sline.BackgroundTransparency = 0.6
+		sline.BorderSizePixel = 0
+		sline.ZIndex = 157
 
-		local dl = Instance.new("TextLabel", fr)
-		dl.Size = UDim2.new(1, -18, 0, 14)
-		dl.Position = UDim2.new(0, 12, 0, 18)
-		dl.BackgroundTransparency = 1
-		dl.Text = c.desc
-		dl.TextColor3 = Color3.fromRGB(155, 152, 170)
-		dl.Font = Enum.Font.Gotham
-		dl.TextSize = 10
-		dl.TextXAlignment = Enum.TextXAlignment.Left
-		dl.TextTruncate = Enum.TextTruncate.AtEnd
-		dl.ZIndex = 157
+		for _, c in ipairs(g.items) do
+			order = order + 1
+			local fr = Instance.new("Frame")
+			fr.Size = UDim2.new(1, 0, 0, 36)
+			fr.BackgroundColor3 = Color3.fromRGB(16, 14, 24)
+			fr.BackgroundTransparency = 0.18
+			fr.BorderSizePixel = 0
+			fr.ZIndex = 156
+			fr.LayoutOrder = order
+			fr.Parent = scroll
+			Instance.new("UICorner", fr).CornerRadius = UDim.new(0, 8)
+
+			local side = Instance.new("Frame", fr)
+			side.Size = UDim2.new(0, 2, 1, -8)
+			side.Position = UDim2.new(0, 5, 0, 4)
+			side.BackgroundColor3 = Color3.fromRGB(210, 55, 70)
+			side.BackgroundTransparency = 0.25
+			side.BorderSizePixel = 0
+			side.ZIndex = 157
+			Instance.new("UICorner", side).CornerRadius = UDim.new(0, 2)
+
+			local cl = Instance.new("TextLabel", fr)
+			cl.Size = UDim2.new(1, -18, 0, 16)
+			cl.Position = UDim2.new(0, 12, 0, 2)
+			cl.BackgroundTransparency = 1
+			cl.Text = c.cmd
+			cl.TextColor3 = Color3.fromRGB(255, 140, 150)
+			cl.Font = Enum.Font.GothamBold
+			cl.TextSize = 12
+			cl.TextXAlignment = Enum.TextXAlignment.Left
+			cl.TextTruncate = Enum.TextTruncate.AtEnd
+			cl.ZIndex = 157
+
+			local dl = Instance.new("TextLabel", fr)
+			dl.Size = UDim2.new(1, -18, 0, 14)
+			dl.Position = UDim2.new(0, 12, 0, 18)
+			dl.BackgroundTransparency = 1
+			dl.Text = c.desc
+			dl.TextColor3 = Color3.fromRGB(155, 152, 170)
+			dl.Font = Enum.Font.Gotham
+			dl.TextSize = 10
+			dl.TextXAlignment = Enum.TextXAlignment.Left
+			dl.TextTruncate = Enum.TextTruncate.AtEnd
+			dl.ZIndex = 157
+		end
 	end
 
 	-- arrastar
